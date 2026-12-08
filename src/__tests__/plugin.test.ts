@@ -50,7 +50,8 @@ test("keyword search groups launchers and an empty global search stays quiet", a
   expect(grouped.Results.map(result => `${result.Group}:${result.Title}`)).toEqual(["Epic:Control", "i18n:group_favorites:Dota 2"])
   const favorite = grouped.Results[1]
   expect(favorite.SubTitle).toBe("Steam")
-  expect(favorite.ScoreKey).toBe("steam:570")
+  expect(favorite.IdentityKey).toBe("steam:570")
+  expect(favorite.Restore).toEqual({ Data: { id: "steam:570", source: "steam" }, Dynamic: false })
   expect(favorite.GroupScore || 0).toBeGreaterThan(grouped.Results[0].GroupScore || 0)
   expect(grouped.Results[0].SubTitle).toBe("")
   expect(favorite.Actions?.map(action => action.Name)).toEqual([
@@ -108,7 +109,6 @@ test("favorite action saves the newest id first and asks Wox to refresh", async 
       GetCacheFolder: async () => "",
       GetSetting: async () => "[]",
       OnSettingChanged: async () => undefined,
-      OnMRURestore: async () => undefined,
       OnUnload: async () => undefined,
       RegisterPluginTool: async () => ({}),
       SetSetting: async (_ctx: Context, option: SetSettingOption) => {
@@ -133,6 +133,29 @@ test("favorite action saves the newest id first and asks Wox to refresh", async 
   expect(refreshed).toBe(true)
   expect(plugin.restoreResult({ id: "steam:570" })?.Tails?.[0]?.Tooltip).toBe("i18n:group_favorites")
   expect(plugin.restoreResult({ id: "missing" })).toBeNull()
+  const restored = await plugin.restoreQueryResult(ctx, {
+    IdentityKey: "steam:570",
+    Data: { id: "steam:570", source: "steam" },
+    Title: "Dota 2",
+    SubTitle: "Steam",
+    Icon: listed.Results[0].Icon,
+    Env: query("", false).Env
+  })
+  expect(restored?.Title).toBe("Dota 2")
+  expect(restored?.SubTitle).toBe("Steam")
+  expect(restored?.IdentityKey).toBe("steam:570")
+  expect(restored?.Restore).toEqual({ Data: { id: "steam:570", source: "steam" }, Dynamic: false })
+  expect(restored?.Tails?.[0]?.Tooltip).toBe("i18n:group_favorites")
+  expect(
+    await plugin.restoreQueryResult(ctx, {
+      IdentityKey: "missing",
+      Data: { id: "missing" },
+      Title: "",
+      SubTitle: "",
+      Icon: listed.Results[0].Icon,
+      Env: query("", false).Env
+    })
+  ).toBeNull()
 })
 
 test("rescan action scans again and asks Wox to refresh the query", async () => {
@@ -161,7 +184,6 @@ test("rescan action scans again and asks Wox to refresh the query", async () => 
       GetCacheFolder: async () => "",
       GetSetting: async () => "[]",
       OnSettingChanged: async () => undefined,
-      OnMRURestore: async () => undefined,
       OnUnload: async () => undefined,
       RegisterPluginTool: async () => ({}),
       RefreshQuery: async () => {

@@ -1,9 +1,6 @@
 {
   "Id": "c3a91e47-8d2b-4f65-a1c0-6e9b4d7f2a18",
-  "TriggerKeywords": [
-    "*",
-    "game"
-  ],
+  "TriggerKeywords": ["*", "game"],
   "Name": "i18n:plugin_name",
   "Description": "i18n:plugin_description",
   "Author": "Wox-Launcher",
@@ -13,17 +10,8 @@
   "Website": "https://github.com/Wox-launcher/Wox.Plugin.Games",
   "Entry": "index.js",
   "Icon": "relative:images/app.svg",
-  "SupportedOS": [
-    "windows"
-  ],
-  "Features": [
-    {
-      "Name": "mru",
-      "Params": {
-        "HashBy": "scoreKey"
-      }
-    }
-  ],
+  "SupportedOS": ["windows"],
+  "Features": [],
   "I18n": {
     "en_US": {
       "plugin_name": "Games",

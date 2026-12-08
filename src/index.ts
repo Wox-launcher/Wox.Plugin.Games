@@ -1,4 +1,4 @@
-import { Context, Plugin, PluginInitParams, PublicAPI, Query, QueryResponse, Result } from "@wox-launcher/wox-plugin"
+import { Context, Plugin, PluginInitParams, PublicAPI, Query, QueryResponse, RestoreQueryResultRequest, Result } from "@wox-launcher/wox-plugin"
 import { randomUUID } from "crypto"
 import fs from "fs"
 import path from "path"
@@ -70,9 +70,10 @@ export class GamesPlugin implements Plugin {
     this.openExternal = options.openExternal || openExternal
     this.favorites = parseFavorites(JSON.stringify(options.favorites || []))
     if (options.games) this.replaceGames(options.games)
-    // The host calls init and query unbound.
+    // The host calls init, query, and restoreQueryResult unbound.
     this.init = this.init.bind(this)
     this.query = this.query.bind(this)
+    this.restoreQueryResult = this.restoreQueryResult.bind(this)
   }
 
   replaceGames(games: unknown): void {
@@ -112,9 +113,6 @@ export class GamesPlugin implements Plugin {
         if (key === FAVORITES_KEY) this.favorites = parseFavorites(value)
       })
     }
-    if (this.api && typeof this.api.OnMRURestore === "function") {
-      await this.api.OnMRURestore(ctx, async (_restoreCtx, mruData) => this.restoreResult(mruData.ContextData))
-    }
     if (this.api && typeof this.api.OnUnload === "function") {
       await this.api.OnUnload(ctx, async () => this.stop())
     }
@@ -140,6 +138,15 @@ export class GamesPlugin implements Plugin {
     const game = this.byId.get(String(contextData?.id || ""))
     if (!game) return null
     return buildResult(game, 1, this.hooks())
+  }
+
+  /** Reconstructs a saved game result for Homepage, Result Hotkeys, or Result Aliases. */
+  async restoreQueryResult(_ctx: Context, request: RestoreQueryResultRequest): Promise<Result | null> {
+    if (this.games.length === 0 && this.refreshing) {
+      await this.refreshing
+    }
+    const id = String(request.Data?.id || request.IdentityKey || "")
+    return this.restoreResult({ id })
   }
 
   async query(ctx: Context, query: Query): Promise<QueryResponse> {

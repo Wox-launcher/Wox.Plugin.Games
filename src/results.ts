@@ -86,7 +86,11 @@ export function buildResult(game: InstalledGame, score: number, hooks: ResultHoo
     SubTitle: options.group && !favorite ? "" : sourceLabel(game.source),
     Icon: resultIcon(game),
     Score: score,
-    ScoreKey: game.id,
+    IdentityKey: game.id,
+    Restore: {
+      Data: { id: game.id, source: game.source },
+      Dynamic: false
+    },
     Actions: actions,
     Tails: favorite ? [{ Type: "image", Image: ACTION_STAR, Tooltip: "i18n:group_favorites" }] : []
   }
