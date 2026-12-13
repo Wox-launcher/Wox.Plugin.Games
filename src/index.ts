@@ -1,4 +1,17 @@
-import { Context, Plugin, PluginInitParams, PublicAPI, Query, QueryResponse, RestoreQueryResultRequest, Result } from "@wox-launcher/wox-plugin"
+import {
+  Context,
+  GetWidgetSnapshotsOption,
+  GetWidgetSnapshotsResult,
+  Plugin,
+  PluginInitParams,
+  PublicAPI,
+  Query,
+  QueryResponse,
+  RestoreQueryResultRequest,
+  Result,
+  RunWidgetActionOption,
+  RunWidgetActionResult
+} from "@wox-launcher/wox-plugin"
 import { randomUUID } from "crypto"
 import fs from "fs"
 import path from "path"
@@ -15,6 +28,7 @@ import { dedupePaths } from "./paths"
 import { buildResult, ResultHooks } from "./results"
 import { scanAll } from "./scan"
 import { GameLauncher, InstalledGame, LogLevel, ScanDeps } from "./types"
+import { buildGamesWidgetSnapshot, FAVORITE_GAMES_WIDGET_ID, normalizeWidgetScope } from "./widget"
 
 export interface GamesPluginOptions {
   deps?: ScanDeps
@@ -70,10 +84,12 @@ export class GamesPlugin implements Plugin {
     this.openExternal = options.openExternal || openExternal
     this.favorites = parseFavorites(JSON.stringify(options.favorites || []))
     if (options.games) this.replaceGames(options.games)
-    // The host calls init, query, and restoreQueryResult unbound.
+    // The host calls init, query, restoreQueryResult, and widget handlers unbound.
     this.init = this.init.bind(this)
     this.query = this.query.bind(this)
     this.restoreQueryResult = this.restoreQueryResult.bind(this)
+    this.getWidgetSnapshots = this.getWidgetSnapshots.bind(this)
+    this.runWidgetAction = this.runWidgetAction.bind(this)
   }
 
   replaceGames(games: unknown): void {
@@ -171,6 +187,60 @@ export class GamesPlugin implements Plugin {
     }
     return {
       Results: matched.map((item, index) => buildResult(item.game, item.score > 0 ? item.score : 1000 - index, hooks, { group }))
+    }
+  }
+
+  async getWidgetSnapshots(ctx: Context, option: GetWidgetSnapshotsOption): Promise<GetWidgetSnapshotsResult> {
+    const instances = (option.Instances || []).filter(item => item.WidgetId === FAVORITE_GAMES_WIDGET_ID)
+    if (instances.length === 0) return { Snapshots: [] }
+
+    if (option.Reason === "manual") {
+      await this.refresh()
+    } else if (this.games.length === 0 && this.refreshing) {
+      await this.refreshing
+    } else if (this.games.length === 0) {
+      void this.refresh()
+    }
+
+    let launchTemplate = "Launch {title}"
+    if (this.api && typeof this.api.GetTranslation === "function") {
+      try {
+        const translated = await this.api.GetTranslation(ctx, "widget_launch_game")
+        if (translated && translated !== "widget_launch_game") launchTemplate = translated
+      } catch {
+        // Keep English fallback when translations are unavailable.
+      }
+    }
+
+    return {
+      Snapshots: instances.map(req => buildGamesWidgetSnapshot(req.InstanceId, normalizeWidgetScope(req.Settings?.scope), this.games, this.favorites, launchTemplate))
+    }
+  }
+
+  async runWidgetAction(ctx: Context, option: RunWidgetActionOption): Promise<RunWidgetActionResult> {
+    if (option.WidgetId !== FAVORITE_GAMES_WIDGET_ID) return { Success: false }
+    if (option.ActionId === "rescan") {
+      await this.rescan(ctx)
+      return { Success: true }
+    }
+    if (!option.ActionId.startsWith("launch/")) return { Success: false }
+
+    if (this.games.length === 0 && this.refreshing) {
+      await this.refreshing
+    }
+    const id = option.ActionId.slice("launch/".length)
+    const game = this.byId.get(id)
+    if (!game) return { Success: false }
+
+    try {
+      await this.launchGame(ctx, game)
+      return { Success: true }
+    } catch {
+      if (this.api?.Notify) {
+        const message = this.api.GetTranslation ? await this.api.GetTranslation(ctx, "error_launch_failed") : "Unable to launch the game. See the Wox log for details."
+        await this.api.Notify(ctx, `${game.name}: ${message}`)
+      }
+      return { Success: false }
     }
   }
 

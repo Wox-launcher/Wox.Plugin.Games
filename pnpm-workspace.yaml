@@ -1,2 +1,3 @@
 minimumReleaseAgeExclude:
   - '@wox-launcher/wox-plugin@0.0.141 || 0.0.144 || 0.0.146 || 0.0.148 || 0.0.151 || 0.0.154'
+  - '@wox-launcher/wox-plugin@0.0.155'

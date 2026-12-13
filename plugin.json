@@ -4,7 +4,7 @@
   "Name": "i18n:plugin_name",
   "Description": "i18n:plugin_description",
   "Author": "Wox-Launcher",
-  "Version": "1.1.3",
+  "Version": "1.2.0",
   "MinWoxVersion": "2.5.2",
   "Runtime": "nodejs",
   "Website": "https://github.com/Wox-launcher/Wox.Plugin.Games",
@@ -12,6 +12,31 @@
   "Icon": "relative:images/app.svg",
   "SupportedOS": ["windows"],
   "Features": [],
+  "Widgets": [
+    {
+      "Id": "favorite-games",
+      "Name": "i18n:widget_games_name",
+      "Description": "i18n:widget_games_description",
+      "Template": "list",
+      "Title": "i18n:widget_games_name",
+      "TitleIcon": "relative:images/app.svg",
+      "SupportedOS": ["windows"],
+      "SettingDefinitions": [
+        {
+          "Type": "select",
+          "Value": {
+            "Key": "scope",
+            "Label": "i18n:widget_scope_label",
+            "DefaultValue": "all",
+            "Options": [
+              { "Label": "i18n:widget_scope_all", "Value": "all" },
+              { "Label": "i18n:widget_scope_favorites", "Value": "favorites" }
+            ]
+          }
+        }
+      ]
+    }
+  ],
   "I18n": {
     "en_US": {
       "plugin_name": "Games",
@@ -27,7 +52,17 @@
       "rescan_finished": "Scan finished. {count} games indexed.",
       "group_favorites": "Favorites",
       "tool_list_installed_games": "List installed games. An optional query filters by name.",
-      "tool_launch_game": "Launch an installed game by its id, such as steam:570 or epic:AppName."
+      "tool_launch_game": "Launch an installed game by its id, such as steam:570 or epic:AppName.",
+      "widget_games_name": "Games",
+      "widget_games_description": "Launch your favorite or installed games from the homepage.",
+      "widget_scope_label": "Games to Show",
+      "widget_scope_all": "All Games (Favorites First)",
+      "widget_scope_favorites": "Favorites Only",
+      "widget_empty_title": "No games found",
+      "widget_empty_subtitle": "Install a game or rescan libraries.",
+      "widget_empty_favorites_title": "No favorite games",
+      "widget_empty_favorites_subtitle": "Add games to Favorites from search results to pin them here.",
+      "widget_launch_game": "Launch {title}"
     },
     "zh_CN": {
       "plugin_name": "游戏",
@@ -43,7 +78,17 @@
       "rescan_finished": "扫描完成，已索引 {count} 款游戏。",
       "group_favorites": "收藏",
       "tool_list_installed_games": "列出已安装的游戏。可以按名字过滤。",
-      "tool_launch_game": "按游戏编号启动已安装的游戏，例如 steam:570 或 epic:AppName。"
+      "tool_launch_game": "按游戏编号启动已安装的游戏，例如 steam:570 或 epic:AppName。",
+      "widget_games_name": "快捷游戏",
+      "widget_games_description": "在首页快速启动收藏或已安装的游戏。",
+      "widget_scope_label": "显示范围",
+      "widget_scope_all": "全部游戏（收藏优先）",
+      "widget_scope_favorites": "仅收藏",
+      "widget_empty_title": "未找到已安装的游戏",
+      "widget_empty_subtitle": "安装游戏或重新扫描游戏库。",
+      "widget_empty_favorites_title": "暂无收藏的游戏",
+      "widget_empty_favorites_subtitle": "在游戏搜索结果中收藏游戏即可固定到这里。",
+      "widget_launch_game": "启动 {title}"
     }
   }
 }

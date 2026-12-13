@@ -304,3 +304,50 @@ test("windows protocol launch goes through cmd start", async () => {
   await expect(openExternal("missingproto://game", [], { platform: "win32", spawn: spawnImpl, regQueryTree: async () => "" })).rejects.toMatchObject({ code: "EPROTONOSUPPORT" })
   expect(calls).toHaveLength(3)
 })
+
+test("favorite-games widget lists favorites first, supports favorites-only scope, and launches games", async () => {
+  const launched: string[] = []
+  const plugin = new GamesPlugin({
+    games: [game("epic", "Control", "Control"), game("steam", "Dota 2", "570"), game("gog", "Baldur's Gate 3", "bg3")],
+    favorites: ["steam:570"],
+    openExternal: async target => {
+      launched.push(target)
+      return { method: "mock" }
+    }
+  })
+
+  const snapshotRes = await plugin.getWidgetSnapshots(ctx, {
+    Reason: "open",
+    Instances: [
+      { InstanceId: "all-card", WidgetId: "favorite-games", Settings: { scope: "all" } },
+      { InstanceId: "fav-card", WidgetId: "favorite-games", Settings: { scope: "favorites" } }
+    ]
+  })
+  expect(snapshotRes.Snapshots).toHaveLength(2)
+
+  const allCard = snapshotRes.Snapshots[0]
+  expect(allCard.Items?.map(item => item.Title)).toEqual(["Dota 2", "Baldur's Gate 3", "Control"])
+  expect(allCard.Items?.[0].Accessories).toEqual([{ Text: "★" }])
+  expect(allCard.Items?.[1].Accessories).toBeUndefined()
+  expect(allCard.CardActionIds).toEqual(["rescan"])
+
+  const favCard = snapshotRes.Snapshots[1]
+  expect(favCard.Items?.map(item => item.Title)).toEqual(["Dota 2"])
+
+  const launchRes = await plugin.runWidgetAction(ctx, {
+    InstanceId: "all-card",
+    WidgetId: "favorite-games",
+    Settings: {},
+    ActionId: "launch/steam:570"
+  })
+  expect(launchRes).toEqual({ Success: true })
+  expect(launched).toEqual(["steam://570"])
+
+  const unknownRes = await plugin.runWidgetAction(ctx, {
+    InstanceId: "all-card",
+    WidgetId: "favorite-games",
+    Settings: {},
+    ActionId: "launch/missing:1"
+  })
+  expect(unknownRes).toEqual({ Success: false })
+})
